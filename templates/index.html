@@ -1,166 +1,161 @@
 <!DOCTYPE html>
-<html>
+<html lang="ru">
 <head>
-    <title>Новогодняя Викторина</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
-    <style>
-        body {
-            font-family: 'Courier New', Courier, monospace;
-            text-align: center;
-            background-color: #2c3e50; /* Dark background */
-            color: white;
-            margin: 0;
-            padding: 0;
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-        }
-
-        /* --- LOGIN SCREEN (UPDATED) --- */
-        #login-screen {
-            display: flex;
-            flex-direction: column;
-            gap: 30px; /* More space between items */
-            width: 80%;
-            max-width: 600px;
-        }
-
-        #login-screen h1 {
-            font-size: 60px; /* Big Title */
-            margin-bottom: 20px;
-        }
-
-        #username {
-            padding: 25px;
-            font-size: 40px; /* Giant Input Text */
-            text-align: center;
-            border-radius: 10px;
-            border: none;
-        }
-
-        .enter-btn {
-            padding: 25px;
-            font-size: 35px; /* Giant Button Text */
-            cursor: pointer;
-            background: #27ae60;
-            color: white;
-            border: none;
-            border-radius: 10px;
-            font-weight: bold;
-        }
-
-        /* --- MAIN SCREEN --- */
-        #main-screen { display: none; width: 100%; height: 100%; flex-direction: column; align-items: center; justify-content: center; }
-
-        #status-text {
-            font-size: 30px;
-            margin-bottom: 20px;
-            height: 40px;
-        }
-
-        /* THE BUTTON STATES */
-        #the-button {
-            width: 80%;
-            height: 50vh;
-            font-size: 80px;
-            font-weight: bold;
-            border: none;
-            border-radius: 20px;
-            cursor: pointer;
-            transition: all 0.2s;
-            color: white;
-            box-shadow: 0 10px 0 rgba(0,0,0,0.2);
-        }
-
-        .btn-ready { background-color: #27ae60; }
-        .btn-ready:active { transform: translateY(5px); box-shadow: 0 5px 0 rgba(0,0,0,0.2); }
-        .btn-locked { background-color: #7f8c8d; cursor: not-allowed; }
-        .btn-winner { background-color: #f1c40f; color: black; }
-
-        .btn-sergei {
-            width: auto !important;
-            height: auto !important;
-            padding: 20px 40px;
-            background-color: #e74c3c;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Квиз</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 </head>
 <body>
 
-    <div id="login-screen">
-        <h1>Добро пожаловать на новогоднюю викторину от Сережи и Зои</h1>
-        <input type="text" id="username" placeholder="Введите Имя">
-        <button class="enter-btn" onclick="enterApp()">Начать игру</button>
+  <!-- LOGIN SCREEN -->
+  <section id="login-screen" class="screen active">
+    <div class="login-card">
+      <h1>🎯 Квиз</h1>
+      <p class="subtitle">Введите ваше имя, чтобы присоединиться</p>
+      <form id="login-form">
+        <input
+          type="text"
+          id="name-input"
+          placeholder="Ваше имя"
+          autocomplete="off"
+          maxlength="30"
+          required
+        />
+        <button type="submit" class="btn btn-gold btn-lg">Войти</button>
+      </form>
+      <div id="login-error" class="error-text"></div>
     </div>
+  </section>
 
-    <div id="main-screen">
-        <div id="status-text"></div>
-        <button id="the-button" class="btn-ready" onclick="sendClick()">ОТВЕТИТЬ!</button>
+  <!-- TABLE VIEW (LAPTOP) -->
+  <section id="table-screen" class="screen">
+    <header class="table-header">
+      <div class="table-brand">
+        <span id="table-round-badge" class="badge badge-blue">Квиз</span>
+        <span id="table-progress" class="table-progress"></span>
+      </div>
+      <div id="table-turn-banner" class="table-turn-banner"></div>
+      <div class="table-actions">
+        <button id="btn-view-board" class="btn btn-tab active">Таблица</button>
+        <button id="btn-view-scores" class="btn btn-tab">Счёт</button>
+        <button class="btn btn-ghost btn-sm logout-btn">Выйти</button>
+      </div>
+    </header>
+
+    <main class="table-main">
+      <!-- Lobby overlay on Table -->
+      <div id="table-lobby" class="table-panel hidden">
+        <h2>Ожидание игроков...</h2>
+        <p class="muted">Зайдите с телефона и введите своё имя</p>
+        <div id="table-lobby-players" class="lobby-chips"></div>
+      </div>
+
+      <!-- Board -->
+      <div id="table-board-wrap" class="table-panel">
+        <div id="quiz-board" class="quiz-board"></div>
+      </div>
+
+      <!-- Scoreboard -->
+      <div id="table-scoreboard-wrap" class="table-panel hidden">
+        <h2 id="scoreboard-title">Турнирная таблица</h2>
+        <div id="table-scoreboard-list" class="scoreboard-list"></div>
+      </div>
+
+      <!-- Game Over Banner -->
+      <div id="table-gameover" class="table-panel hidden">
+        <div class="gameover-card">
+          <div id="gameover-title" class="gameover-title"></div>
+          <div id="gameover-winners" class="gameover-winners"></div>
+          <div id="gameover-scores" class="scoreboard-list"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Question Popup Modal -->
+    <div id="question-modal" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-top">
+          <span id="modal-theme" class="modal-theme"></span>
+          <span id="modal-points" class="modal-points"></span>
+        </div>
+
+        <div id="modal-question-text" class="modal-question-text"></div>
+
+        <!-- Persistent audio player (not destroyed on state updates) -->
+        <div id="modal-audio-wrap" class="modal-audio-wrap hidden">
+          <div class="audio-label">🎵 Аудиовопрос</div>
+          <audio id="table-audio" controls preload="auto"></audio>
+        </div>
+
+        <div id="modal-status-bar" class="modal-status-bar"></div>
+
+        <div id="modal-answer-box" class="modal-answer-box hidden">
+          <div class="answer-label">Правильный ответ:</div>
+          <div id="modal-answer-text" class="answer-text"></div>
+        </div>
+
+        <div id="modal-footer" class="modal-footer hidden">
+          <button id="btn-table-close-q" class="btn btn-gold btn-lg">Дальше</button>
+        </div>
+      </div>
     </div>
+  </section>
 
-    <script>
-        var socket = io();
-        var currentUser = "";
-        var buzzSound = new Audio('https://cdn.freesound.org/previews/366/366104_6687700-lq.mp3');
+  <!-- PLAYER VIEW (PHONE) -->
+  <section id="player-screen" class="screen">
+    <header class="player-header">
+      <div>
+        <div id="player-name-display" class="player-name"></div>
+        <div id="player-score-display" class="player-score">0 очк.</div>
+      </div>
+      <button class="btn btn-ghost btn-sm logout-btn">Выйти</button>
+    </header>
 
-        function enterApp() {
-            var name = document.getElementById('username').value.trim();
-            if (!name) return;
-            currentUser = name;
+    <main class="player-main">
+      <div id="player-round-info" class="player-round-info"></div>
+      <div id="player-status-card" class="player-status-card"></div>
 
-            document.getElementById('login-screen').style.display = 'none';
-            document.getElementById('main-screen').style.display = 'flex';
+      <button id="buzz-btn" class="buzz-btn hidden">ОТВЕТИТЬ!</button>
 
-            if (currentUser === "Sergei") {
-                var btn = document.getElementById('the-button');
-                btn.innerText = "RESET CYCLE";
-                btn.className = "btn-sergei";
-            }
-        }
+      <div id="player-extra-box" class="player-extra-box hidden"></div>
+    </main>
+  </section>
 
-        function sendClick() {
-            socket.emit('user_clicked', {name: currentUser});
-        }
+  <!-- ADMIN VIEW (SERGEI - IPAD) -->
+  <section id="admin-screen" class="screen">
+    <header class="admin-header">
+      <div class="admin-title-group">
+        <h2>Sergei — Admin</h2>
+        <span id="admin-status-badge" class="badge badge-blue">Lobby</span>
+        <span id="admin-progress" class="admin-progress"></span>
+      </div>
+      <div class="admin-top-buttons">
+        <button id="btn-start-game" class="btn btn-green">▶ Start Game</button>
+        <button id="btn-restart-keep" class="btn btn-amber">↺ Restart (Keep Players)</button>
+        <button id="btn-reset-all" class="btn btn-red-outline">✕ Full Reset</button>
+        <button class="btn btn-ghost btn-sm logout-btn">Logout</button>
+      </div>
+    </header>
 
-        socket.on('game_locked', function(data) {
-            var btn = document.getElementById('the-button');
-            var status = document.getElementById('status-text');
+    <div id="admin-alert" class="admin-alert hidden"></div>
 
-            buzzSound.currentTime = 0;
-            buzzSound.play();
+    <main class="admin-grid">
+      <!-- Left Column: Current Question & Judging -->
+      <section class="admin-card">
+        <h3>Active Question & Controls</h3>
+        <div id="admin-question-area"></div>
+      </section>
 
-            if (currentUser === "Sergei") {
-                status.innerText = "LOCKED BY: " + data.winner;
-            } else {
-                if (data.winner === currentUser) {
-                    btn.className = "btn-winner";
-                    btn.innerText = "ТЫ ОТВЕЧАЕШЬ!";
-                    status.innerText = "";
-                } else {
-                    btn.className = "btn-locked";
-                    btn.innerText = "ОТВЕЧАЕТ" + " " + data.winner;
-                    btn.disabled = true;
-                    status.innerText = "";
-                }
-            }
-        });
+      <!-- Right Column: Players & Scores -->
+      <section class="admin-card">
+        <h3>Players (Turn Order)</h3>
+        <div id="admin-players-list" class="admin-players-list"></div>
+      </section>
+    </main>
+  </section>
 
-        socket.on('game_reset', function(data) {
-            var btn = document.getElementById('the-button');
-            var status = document.getElementById('status-text');
-
-            status.innerText = "";
-
-            if (currentUser === "Sergei") {
-                btn.innerText = "RESET CYCLE";
-            } else {
-                btn.className = "btn-ready";
-                btn.innerText = "ОТВЕТИТЬ!";
-                btn.disabled = false;
-            }
-        });
-    </script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>
