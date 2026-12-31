@@ -477,6 +477,17 @@ document.getElementById("btn-reset-all").addEventListener("click", () => {
   }
 });
 
+const adminAddPlayerForm = document.getElementById("admin-add-player-form");
+const adminNewPlayerInput = document.getElementById("admin-new-player-name");
+
+adminAddPlayerForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const name = adminNewPlayerInput.value.trim();
+  if (!name) return;
+  socket.emit("admin_add_player", { name });
+  adminNewPlayerInput.value = "";
+});
+
 function renderAdmin(state) {
   const badge = document.getElementById("admin-status-badge");
   const progress = document.getElementById("admin-progress");

@@ -820,3 +820,24 @@ body {
 .muted {
   color: var(--muted);
 }
+
+.admin-add-player-form {
+  display: flex;
+  gap: 8px;
+}
+
+.admin-add-player-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  font-size: 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-dark);
+  color: var(--text);
+  outline: none;
+}
+
+.admin-add-player-form input:focus {
+  border-color: var(--gold);
+}

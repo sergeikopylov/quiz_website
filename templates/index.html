@@ -151,6 +151,22 @@
       <!-- Right Column: Players & Scores -->
       <section class="admin-card">
         <h3>Players (Turn Order)</h3>
+        <!-- Right Column: Players & Scores -->
+      <section class="admin-card">
+        <h3>Players (Turn Order)</h3>
+        <form id="admin-add-player-form" class="admin-add-player-form">
+          <input
+            type="text"
+            id="admin-new-player-name"
+            placeholder="Player name (имя игрока)"
+            autocomplete="off"
+            maxlength="30"
+            required
+          />
+          <button type="submit" class="btn btn-green">+ Add Player</button>
+        </form>
+        <div id="admin-players-list" class="admin-players-list"></div>
+      </section>
         <div id="admin-players-list" class="admin-players-list"></div>
       </section>
     </main>

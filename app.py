@@ -382,6 +382,24 @@ def handle_set_turn(data):
     state["turn_index"] = state["active_player_names"].index(name)
     broadcast_state()
 
+@socketio.on("admin_add_player")
+def handle_add_player(data):
+    name = (data.get("name") or "").strip()
+    if not name:
+        emit("error_msg", {"message": "Enter a player name."})
+        return
+    if name in ("Sergei", "Table"):
+        emit("error_msg", {"message": f'"{name}" is a reserved role name.'})
+        return
+    if get_player(name) is not None:
+        emit("error_msg", {"message": f'Player "{name}" already exists.'})
+        return
+
+    state["players"].append({"name": name, "score": 0})
+    if state["status"] == "playing":
+        state["active_player_names"].append(name)
+
+    broadcast_state()
 
 @socketio.on("admin_remove_player")
 def handle_remove_player(data):
